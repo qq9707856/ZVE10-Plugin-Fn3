@@ -11,6 +11,11 @@ description: >-
 
 本 Skill 用于指导 AI Agent 安全地将 **ZVE10-Plugin** 编译、校验、推送并启用到一台 **第一代 Sony ZV-E10（`ILCE-ZV-E10`）** 相机上，或在需要时安全恢复至原厂状态。
 
+> [!IMPORTANT]
+> **本仓库是 `nolan2628/ZVE10-Plugin` v1.0.2 的分支，多了「Fn 长按三态」补丁。**
+> 因此下文所有 Release 地址默认指 **本仓库 `qq9707856/ZVE10-Plugin-Fn3`**：它的 `full` / `lite` 产物里 `操控 → Fn 键长按` 有三档（调色盘浮窗 / 滤镜抽屉 / 关闭），且与「左滑呼出滤镜抽屉」互不影响。
+> 只有用户**明确要求装上游原版**时，才改用 `nolan2628/ZVE10-Plugin` 的 Release，并要告知用户拿不到 Fn 三态。
+
 ---
 
 ## 1. 前置检查与依赖准备
@@ -69,14 +74,14 @@ description: >-
      - 规格在用户未指定时，向用户简短确认选用 **完整版 (`full`)** 还是 **精简版 (`lite`)**（如需自定义裁剪，可引导用户前往仓库 **Actions -> Custom Plugin Build** 网页勾选 16 项开关在线构建，或本地通过 `-DZVP_PROFILE=CUSTOM` 编译）。
 
 2. **优先从 GitHub Releases 获取预编译产物**（推荐，普通用户无需安装交叉编译工具链）：
-   - 前往 `https://github.com/nolan2628/ZVE10-Plugin/releases`（默认取最新正式版 `Latest`；仅当用户明确要求测试预览版时取 `Pre-release`），下载目标文件 `libzve10plugin-{full|lite}-{zh|en|vi}.so`（或同名 `.zip`）与 `SHA256SUMS.txt` 至本地 `build-release/` 目录：
+   - 前往 `https://github.com/qq9707856/ZVE10-Plugin-Fn3/releases`（本仓库；默认取最新正式版 `Latest`，当前为 `v1.0.2-fn3`），下载目标文件 `libzve10plugin-{full|lite}-{zh|en|vi}.so`（或同名 `.zip`）与 `SHA256SUMS.txt` 至本地 `build-release/` 目录：
      ```powershell
      mkdir -Force build-release | Out-Null
      # 若本机已安装 GitHub CLI (gh)：
-     gh release download --repo nolan2628/ZVE10-Plugin -p "libzve10plugin-full-zh.so" -p "SHA256SUMS.txt" -D build-release --clobber
+     gh release download --repo qq9707856/ZVE10-Plugin-Fn3 -p "libzve10plugin-full-zh.so" -p "SHA256SUMS.txt" -D build-release --clobber
      # 或直接通过 HTTPS 下载最新正式版（将 full-zh 替换为对应规格与语言）：
-     curl.exe -fL "https://github.com/nolan2628/ZVE10-Plugin/releases/latest/download/libzve10plugin-full-zh.so" -o "build-release/libzve10plugin-full-zh.so"
-     curl.exe -fL "https://github.com/nolan2628/ZVE10-Plugin/releases/latest/download/SHA256SUMS.txt" -o "build-release/SHA256SUMS.txt"
+     curl.exe -fL "https://github.com/qq9707856/ZVE10-Plugin-Fn3/releases/latest/download/libzve10plugin-full-zh.so" -o "build-release/libzve10plugin-full-zh.so"
+     curl.exe -fL "https://github.com/qq9707856/ZVE10-Plugin-Fn3/releases/latest/download/SHA256SUMS.txt" -o "build-release/SHA256SUMS.txt"
      ```
    - 核对 SHA256 与 `SHA256SUMS.txt` 一致后，对下载的 `.so` 执行 ABI 校验：
      ```powershell

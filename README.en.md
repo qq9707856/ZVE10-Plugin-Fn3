@@ -10,8 +10,8 @@ Non-destructive · Clean semi-transparent menu · Instant safe rollback
   <img src="https://img.shields.io/badge/Camera-Sony%20ZV--E10%20(Gen%201)-black?style=flat-square" height="20" alt="Target Camera">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square" height="20" alt="GPL-3.0 License"></a>
   <a href="https://nolan2628.github.io/ZVE10-Looks/"><img src="https://img.shields.io/badge/ZVE10--Looks-Online%20Look%20Hub-e06d53?style=flat-square" height="20" alt="Online Look Hub"></a>
-  <a href="https://github.com/nolan2628/ZVE10-Plugin/stargazers"><img src="https://img.shields.io/github/stars/nolan2628/ZVE10-Plugin?style=flat-square" height="20" alt="GitHub Stars"></a>
-  <a href="https://github.com/nolan2628/ZVE10-Plugin/issues"><img src="https://img.shields.io/github/issues/nolan2628/ZVE10-Plugin?style=flat-square" height="20" alt="GitHub Issues"></a>
+  <a href="https://github.com/qq9707856/ZVE10-Plugin-Fn3/stargazers"><img src="https://img.shields.io/github/stars/qq9707856/ZVE10-Plugin-Fn3?style=flat-square" height="20" alt="GitHub Stars"></a>
+  <a href="https://github.com/qq9707856/ZVE10-Plugin-Fn3/issues"><img src="https://img.shields.io/github/issues/qq9707856/ZVE10-Plugin-Fn3?style=flat-square" height="20" alt="GitHub Issues"></a>
   <a href="https://discord.gg/wdF3y3xCYR"><img src="https://img.shields.io/badge/Discord-Join%20Community-5865F2?style=flat-square&logo=discord&logoColor=white" height="20" alt="Discord"></a>
   <a href="#sponsor"><img src="https://img.shields.io/badge/Sponsor-Token%20Support-ff69b4?style=flat-square&logo=githubsponsors&logoColor=white" height="20" alt="Sponsor"></a>
 </p>
@@ -61,7 +61,7 @@ Connect your ZV-E10 over USB (**Mass Storage** mode) and ask your AI coding assi
 - **Global routing & guardrails**: [`AGENTS.md`](AGENTS.md)
 - **Install & troubleshooting Skill**: [`.agents/skills/zve10-plugin-install/SKILL.md`](.agents/skills/zve10-plugin-install/SKILL.md)
 
-The Agent automatically fetches the matching **`full`** or **`lite`** release binary (`zh` / `en` / `vi`) from **[GitHub Releases](https://github.com/nolan2628/ZVE10-Plugin/releases)** (or builds a tailored 16-toggle bundle via **Actions -> Custom Plugin Build**), then runs serialized SHA256/ABI checks, camera health checks, staging, preload setup, and log verification step by step.
+The Agent automatically fetches the matching **`full`** or **`lite`** release binary (`zh` / `en` / `vi`) from **[GitHub Releases](https://github.com/qq9707856/ZVE10-Plugin-Fn3/releases)** (or builds a tailored 16-toggle bundle via **Actions -> Custom Plugin Build**), then runs serialized SHA256/ABI checks, camera health checks, staging, preload setup, and log verification step by step.
 
 ### Option 2: Manual USB Install & Building from Source
 - **Windows First-Time Driver Note**: Download [`zadig-2.9.exe`](https://github.com/pbatard/libwdi/releases/download/v1.5.1/zadig-2.9.exe) and install **`libusbK`** for both Mass Storage (`054C:0D95`) and Service Mode (`054C:0336`). Seeing **"Check the connected device"** on the LCD during USB communication is normal — **do NOT unplug the cable**.

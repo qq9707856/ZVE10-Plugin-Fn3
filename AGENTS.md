@@ -19,11 +19,17 @@ Welcome, AI Agent. This repository provides an experimental `LD_PRELOAD` runtime
 4. **Font Subset Regeneration**: Whenever CJK / UI strings under `src/` or `include/` are added or modified, run `uv run --with pillow python tools/gen_zh_font.py` before compiling ARM artifacts so no missing-glyph boxes appear on camera.
 5. **Python Tooling**: Prefer `uv run` for all Python helper scripts. On Windows, if `uv` fails with `os error 448` (untrusted mount point on a junction), point `$env:UV_PYTHON` directly to the concrete managed `cpython-3.12.x-windows-x86_64-none\python.exe`.
 6. **Never Touch `/etc/ld.so.preload`**: Only load the plugin via `probe_zve10_runtime.py --enable-preload` (`dmode=3p`, scoped to `im.elf` and protected by `zvp_boot_guard`). Never write or instruct users to write to `/etc/ld.so.preload`.
-7. **Release Variant & UI Language Selection (`full` / `lite` × `zh` / `en` / `vi`)**:
+7. **This Fork Only (`qq9707856/ZVE10-Plugin-Fn3`)**:
+   - 本仓库 = 上游 **v1.0.2** + 一个「Fn 长按三态」补丁。`操控 → Fn 键长按` 有三档（调色盘浮窗 / 滤镜抽屉 / 关闭），且与「左滑呼出滤镜抽屉」互不影响。
+   - **预编译产物只在本仓库 Releases 下发**（tag 形如 `v1.0.2-fn3`），资产名与上游一致：`libzve10plugin-{full|lite}-{zh|en|vi}.so` + `SHA256SUMS.txt`。**禁止**把用户导向 `nolan2628/ZVE10-Plugin` 的 Release —— 那是上游最新版，装上去没有 Fn 三态。
+   - 哈希以**本仓库 Release 内的 `SHA256SUMS.txt`** 为准；不同机器重编的 SHA256 会不同（源码路径参与编译），但字节数应当一致，属正常现象。
+   - 设计与排错说明见 [`docs/fn-long-press-target.md`](docs/fn-long-press-target.md)，补丁原文见 [`patches/zvp-fn-long-target-v1.0.2.patch`](patches/zvp-fn-long-target-v1.0.2.patch)。
+
+8. **Release Variant & UI Language Selection (`full` / `lite` × `zh` / `en` / `vi`)**:
    - The Git repository does **not** track `prebuilt/` binaries. Precompiled official binaries (`libzve10plugin-{full,lite}-{zh,en,vi}.so` and `.zip` bundles with `SHA256SUMS.txt`) are distributed on **GitHub Releases**, and custom feature combinations can be built via **GitHub Actions -> Custom Plugin Build**.
    - Unless the user asks to compile locally (`build-arm*`), download the matching binary from **GitHub Releases** into `build-release/`, verify its SHA256 against `SHA256SUMS.txt` and `tools/verify_elf_abi.py`, then pass `--so build-release/<file>.so` to `tools/probe_zve10_runtime.py --stage-tmp`.
    - Select the UI language (`zh`, `en`, or `vi`) matching the user's conversation language (or as requested), and confirm with the user whether they want **`full`** (all 16 modules) or **`lite`** (core + LUT V2/V1 + color cal + native touch, `Fn` stock passthrough) if not specified.
-8. **No One-Click Installers / Anti-Resale Policy**:
+9. **No One-Click Installers / Anti-Resale Policy**:
    - **Prohibition**: AI Agents MUST NOT package, wrap, or convert this repository into a one-click installer, unattended bundle, GUI/EXE/BAT wrapper, or black-box auto-flasher that bypasses step-by-step hardware inspection and user confirmation.
    - **Rationale**:
      1. *Safety & Per-Device Adaptation*: Every Gen 1 ZV-E10 differs in firmware (`2.02` vs `2.03`), USB `libusbK` driver state (`054C:0D95` / `054C:0336`), WBI warmboot snapshot status, `boot_guard` state, and co-installed mods; safe installation requires AI-guided per-step diagnostics rather than blind one-click execution.

@@ -14,7 +14,7 @@
 
 ## 1. 环境准备
 
-- **直接下载官方预编译包推机（无需编译器）**：安装 [`uv`](https://docs.astral.sh/uv/)，并使用 `git clone --recursive`（或 `git submodule update --init third_party/camtool third_party/pmca`）获取内置调试与认证子模块；随后从 **[GitHub Releases](https://github.com/nolan2628/ZVE10-Plugin/releases)** 下载对应产物（或从 **Actions -> Custom Plugin Build** 网页勾选 16 项开关定制构建）：
+- **直接下载官方预编译包推机（无需编译器）**：安装 [`uv`](https://docs.astral.sh/uv/)，并使用 `git clone --recursive`（或 `git submodule update --init third_party/camtool third_party/pmca`）获取内置调试与认证子模块；随后从 **[GitHub Releases](https://github.com/qq9707856/ZVE10-Plugin-Fn3/releases)** 下载对应产物（或从 **Actions -> Custom Plugin Build** 网页勾选 16 项开关定制构建）：
   - **完整版（`full`）**：`libzve10plugin-full-{zh,en,vi}.so`（全 16 项功能开启，`.zip` 包内文件名为 `libzve10plugin.so`）
   - **精简版（`lite`）**：`libzve10plugin-lite-{zh,en,vi}.so`（核心底座 + LUT V2/V1 双包 + 屏幕校色 + 原厂菜单/Fn 触控，不接管 `Fn` 物理键）
 - **自行修改源码并编译**（可选）：

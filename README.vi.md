@@ -20,7 +20,7 @@ Plugin bổ sung bảng chỉnh màu, điều khiển cảm ứng, khung bố c�
 
 ## Tải bản dựng sẵn hoặc biên dịch bản tiếng Việt
 
-Bản tiếng Việt hiện có sẵn gói dựng sẵn trên **[GitHub Releases](https://github.com/nolan2628/ZVE10-Plugin/releases)** (`libzve10plugin-full-vi.so` / `libzve10plugin-lite-vi.so`), hoặc tùy chỉnh trực tuyến qua **Actions -> Custom Plugin Build**. Nếu muốn tự biên dịch từ mã nguồn trên Linux hoặc WSL2, chuẩn bị môi trường ARM của dự án theo [hướng dẫn dành cho nhà phát triển](docs/developer-guide.en.md) (xem thêm [hướng dẫn sử dụng chi tiết](docs/user-guide.en.md)), rồi chạy các lệnh sau từ thư mục gốc của repo.
+Bản tiếng Việt hiện có sẵn gói dựng sẵn trên **[GitHub Releases](https://github.com/qq9707856/ZVE10-Plugin-Fn3/releases)** (`libzve10plugin-full-vi.so` / `libzve10plugin-lite-vi.so`), hoặc tùy chỉnh trực tuyến qua **Actions -> Custom Plugin Build**. Nếu muốn tự biên dịch từ mã nguồn trên Linux hoặc WSL2, chuẩn bị môi trường ARM của dự án theo [hướng dẫn dành cho nhà phát triển](docs/developer-guide.en.md) (xem thêm [hướng dẫn sử dụng chi tiết](docs/user-guide.en.md)), rồi chạy các lệnh sau từ thư mục gốc của repo.
 
 ```sh
 cmake -S . -B build-arm-vi -DCMAKE_TOOLCHAIN_FILE=cmake/zve10_arm_soft.cmake -DZVP_LANG_VI=ON

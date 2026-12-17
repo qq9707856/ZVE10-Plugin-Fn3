@@ -14,7 +14,7 @@
 
 ## 1. Prerequisites
 
-- **Direct Camera Loading via Releases (No Compiler Needed)**: Install [`uv`](https://docs.astral.sh/uv/) and clone with `--recursive` (or run `git submodule update --init third_party/camtool third_party/pmca`), then download a prebuilt binary from **[GitHub Releases](https://github.com/nolan2628/ZVE10-Plugin/releases)** (or build a customized 16-toggle bundle via **Actions -> Custom Plugin Build**):
+- **Direct Camera Loading via Releases (No Compiler Needed)**: Install [`uv`](https://docs.astral.sh/uv/) and clone with `--recursive` (or run `git submodule update --init third_party/camtool third_party/pmca`), then download a prebuilt binary from **[GitHub Releases](https://github.com/qq9707856/ZVE10-Plugin-Fn3/releases)** (or build a customized 16-toggle bundle via **Actions -> Custom Plugin Build**):
   - **Full Edition (`full`)**: `libzve10plugin-full-{zh,en,vi}.so` (all 16 feature modules enabled; `.zip` bundles contain `libzve10plugin.so`)
   - **Lite Edition (`lite`)**: `libzve10plugin-lite-{zh,en,vi}.so` (core + LUT V2/V1 drawer + LCD calibration + native touch, `Fn` stock passthrough)
 - **Building from Source (Optional)**:
