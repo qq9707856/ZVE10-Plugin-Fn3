@@ -3037,8 +3037,56 @@ static void test_fn_long_press_palette_and_short_replay(void)
 #endif
 }
 
-static void test_full_reset_completeness(void)
+/* Fn 长按目标切到「滤镜抽屉」：与左滑手势开关相互独立，二者共享同一抽屉状态 */
+static void test_fn_long_press_filter_drawer_target(void)
 {
+#if ZVP_FEAT_LUT
+    zvp_input_state_t in;
+    zvp_input_init(&in, ZVP_KEY_C1_DEFAULT);
+    zvp_input_set_fn_long_target(&in, 1u);
+    zvp_input_set_edge_swipe_enabled(&in, false); /* 关掉左滑手势不应影响 Fn 长按 */
+    assert(!zvp_input_can_open_lut_drawer(&in));
+    assert(zvp_input_can_open_lut_drawer_by_key(&in));
+
+    /* 1. 长按到点：tick 打开抽屉并吞掉松手 */
+    assert(zvp_input_process_key(&in, ZVP_KEY_FN, true, 1000u) == (ZVP_ACT_DEFER_FN | ZVP_ACT_CONSUME_SYS));
+    assert(zvp_input_tick(&in, 1400u) == ZVP_ACT_NONE);
+    assert(zvp_input_tick(&in, 1500u) == (ZVP_ACT_TOGGLE_LUT_DRAWER | ZVP_ACT_CONSUME_SYS));
+    assert(in.lut_drawer_open);
+    assert(zvp_input_process_key(&in, ZVP_KEY_FN, false, 1600u) == ZVP_ACT_CONSUME_SYS);
+
+    /* 2. 抽屉开启后再长按：关闭抽屉（抽屉开启时按下不再 defer） */
+    assert(zvp_input_process_key(&in, ZVP_KEY_FN, true, 2000u) == ZVP_ACT_CONSUME_SYS);
+    assert(zvp_input_tick(&in, 2500u) == (ZVP_ACT_TOGGLE_LUT_DRAWER | ZVP_ACT_CONSUME_SYS));
+    assert(!in.lut_drawer_open);
+    assert(zvp_input_process_key(&in, ZVP_KEY_FN, false, 2600u) == ZVP_ACT_CONSUME_SYS);
+
+    /* 3. 回放态：门禁拦截，不开抽屉也不误触发，只吞键 */
+    in.playback_active = true;
+    assert(zvp_input_process_key(&in, ZVP_KEY_FN, true, 3000u) == (ZVP_ACT_DEFER_FN | ZVP_ACT_CONSUME_SYS));
+    assert((zvp_input_tick(&in, 3500u) & ZVP_ACT_TOGGLE_LUT_DRAWER) == 0u);
+    assert(!in.lut_drawer_open);
+    assert(zvp_input_process_key(&in, ZVP_KEY_FN, false, 3600u) == ZVP_ACT_CONSUME_SYS);
+    in.playback_active = false;
+
+    /* 4. 关闭 Fn 长按后：零延迟透传原厂，目标值不再生效 */
+    zvp_input_set_fn_long_enabled(&in, false);
+    assert(zvp_input_process_key(&in, ZVP_KEY_FN, true, 4000u) == ZVP_ACT_NONE);
+    assert(zvp_input_tick(&in, 4600u) == ZVP_ACT_NONE);
+    assert(zvp_input_process_key(&in, ZVP_KEY_FN, false, 4700u) == ZVP_ACT_NONE);
+    zvp_input_set_fn_long_enabled(&in, true);
+
+#if ZVP_FEAT_PALETTE
+    /* 5. 目标切回调色盘后仍是 TOGGLE_PALETTE，两条通路互不影响 */
+    zvp_input_set_fn_long_target(&in, 0u);
+    assert(zvp_input_process_key(&in, ZVP_KEY_FN, true, 5000u) == (ZVP_ACT_DEFER_FN | ZVP_ACT_CONSUME_SYS));
+    assert(zvp_input_tick(&in, 5500u) == (ZVP_ACT_TOGGLE_PALETTE | ZVP_ACT_CONSUME_SYS));
+    assert(zvp_input_process_key(&in, ZVP_KEY_FN, false, 5600u) == ZVP_ACT_CONSUME_SYS);
+#endif
+#endif
+}
+
+static void test_full_reset_completeness(void){
     /* 1. 未曾抓取过原厂 Wi-Fi 备份时，zvp_recovery_restore_backup_vals 不得盲写覆盖未知地区 NVRAM */
     reset_mocks();
     zvp_wifi5g_platform_ops_t pops = {
@@ -10239,6 +10287,7 @@ int main(void)
     test_palette_and_multi_float_touch();
 #endif
     test_fn_long_press_palette_and_short_replay();
+    test_fn_long_press_filter_drawer_target();
     test_full_reset_completeness();
 #if ZVP_FEAT_ZOOM_LEVER
     test_zoom_lever_remap();

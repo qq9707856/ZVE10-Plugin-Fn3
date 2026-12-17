@@ -155,14 +155,34 @@ static void trigger_c1_mode_toggle(zvp_runtime_t *rt, const char *src)
     zvp_ui_refresh(&rt->ui);
 }
 
-#if ZVP_FEAT_PALETTE
-static void trigger_fn_long_toggle(zvp_runtime_t *rt, const char *src)
+#if ZVP_FEAT_PALETTE || ZVP_FEAT_LUT
+/* Fn 长按目标三态循环：调色盘浮窗 → 滤镜抽屉 → 已关闭（原厂 Fn）→ 调色盘浮窗 */
+static void trigger_fn_long_cycle(zvp_runtime_t *rt, const char *src)
 {
     if (!rt) return;
-    bool next = !rt->input.fn_long_enabled;
-    zvp_input_set_fn_long_enabled(&rt->input, next);
+    bool en = rt->input.fn_long_enabled;
+    uint8_t tgt = rt->input.fn_long_target;
+#if ZVP_FEAT_PALETTE && ZVP_FEAT_LUT
+    if (!en) {
+        en = true;
+        tgt = 0u;
+    } else if (tgt == 0u) {
+        tgt = 1u;
+    } else {
+        en = false;
+        tgt = 0u;
+    }
+#elif ZVP_FEAT_LUT
+    en = !en;
+    tgt = 1u;
+#else
+    en = !en;
+    tgt = 0u;
+#endif
+    zvp_input_set_fn_long_enabled(&rt->input, en);
+    zvp_input_set_fn_long_target(&rt->input, tgt);
     zvp_runtime_save_prefs();
-    zvp_logf("ui fn_long(%s) -> %d", src ? src : "?", next ? 1 : 0);
+    zvp_logf("ui fn_long(%s) -> enabled=%d target=%u", src ? src : "?", en ? 1 : 0, (unsigned)tgt);
     zvp_ui_refresh(&rt->ui);
 }
 #endif
@@ -252,9 +272,9 @@ static void trigger_row_kind(zvp_ui_t *ui, zvp_runtime_t *rt, zvp_ctrl_row_kind_
     case ZVP_CTRL_ROW_C1:
         trigger_c1_mode_toggle(rt, src);
         break;
-#if ZVP_FEAT_PALETTE
+#if ZVP_FEAT_PALETTE || ZVP_FEAT_LUT
     case ZVP_CTRL_ROW_FN_LONG:
-        trigger_fn_long_toggle(rt, src);
+        trigger_fn_long_cycle(rt, src);
         break;
 #endif
     default:
@@ -391,7 +411,7 @@ static void control_build(zvp_ui_t *ui, lv_obj_t *page)
 #endif
     add_ctrl_row(ZVP_CTRL_ROW_C1, ZVP_TR("C1 按键唤醒", "C1 Hotkey", "Phím C1"),
                  row_y0 + s_ctrl.row_cnt * row_step, row_h, row_ty);
-#if ZVP_FEAT_PALETTE
+#if ZVP_FEAT_PALETTE || ZVP_FEAT_LUT
     add_ctrl_row(ZVP_CTRL_ROW_FN_LONG, ZVP_TR("Fn 键长按", "Fn Long Press", "Giữ Fn"),
                  row_y0 + s_ctrl.row_cnt * row_step, row_h, row_ty);
 #endif
@@ -638,15 +658,23 @@ static void control_refresh(zvp_ui_t *ui, const zvp_runtime_t *rt)
             lv_obj_set_style_text_color(lv, ZVP_COLOR_WHITE, 0);
             break;
         }
-#if ZVP_FEAT_PALETTE
-        case ZVP_CTRL_ROW_FN_LONG:
-            zvp_ui_set_label_if_changed(lv,
-                                        rt->input.fn_long_enabled
-                                            ? ZVP_TR("已启用 (长按开调色盘)", "Enabled (Hold=Pad)", "Bật (Giữ=Bảng)")
-                                            : ZVP_TR("已关闭 (原厂 Fn)", "Disabled (Stock Fn)", "Tắt (Fn gốc)"));
+#if ZVP_FEAT_PALETTE || ZVP_FEAT_LUT
+        case ZVP_CTRL_ROW_FN_LONG: {
+            bool fn_en = rt->input.fn_long_enabled;
+            bool fn_drw = (rt->input.fn_long_target == 1u);
+            const char *fn_txt;
+            if (!fn_en) {
+                fn_txt = ZVP_TR("已关闭 (原厂 Fn)", "Disabled (Stock Fn)", "Tắt (Fn gốc)");
+            } else if (fn_drw) {
+                fn_txt = ZVP_TR("已启用 (长按开滤镜抽屉)", "Enabled (Hold=Drawer)", "Bật (Giữ=Ngăn)");
+            } else {
+                fn_txt = ZVP_TR("已启用 (长按开调色盘)", "Enabled (Hold=Pad)", "Bật (Giữ=Bảng)");
+            }
+            zvp_ui_set_label_if_changed(lv, fn_txt);
             lv_obj_set_style_text_color(lv,
-                                        rt->input.fn_long_enabled ? ZVP_COLOR_EDIT_GREEN : ZVP_COLOR_TEXT_SUB, 0);
+                                        fn_en ? ZVP_COLOR_EDIT_GREEN : ZVP_COLOR_TEXT_SUB, 0);
             break;
+        }
 #endif
         default:
             break;

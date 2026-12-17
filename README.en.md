@@ -24,6 +24,14 @@ Non-destructive · Clean semi-transparent menu · Instant safe rollback
 
 ---
 
+> [!IMPORTANT]
+> **This repository is a fork of [`nolan2628/ZVE10-Plugin`](https://github.com/nolan2628/ZVE10-Plugin) `v1.0.2` adding a three-state "Hold `Fn`" target.**
+>
+> **Control -> Fn Long Press** now cycles **2D Color Pad -> LUT Drawer -> Disabled (stock Fn)**, fully decoupled from the left-edge LUT-drawer gesture (turning the gesture off no longer mutes the Fn hold). Everything else — code, docs, install/flash/uninstall flow — matches upstream `v1.0.2`.
+> See [docs/fn-long-press-target.md](docs/fn-long-press-target.md) and [patches/](patches/).
+
+---
+
 ## ✨ Features
 
 > [!NOTE]
@@ -76,7 +84,7 @@ The Agent automatically fetches the matching **`full`** or **`lite`** release bi
 | **Press `C1`** | Toggle plugin main menu | Switchable to Hold >=500ms under **Control** |
 | **Swipe right from left edge** | Open **Filter Drawer** | Non-blocking shutter; toggleable under **Control** |
 | **Swipe left from right edge** | Toggle **Pose Guide Overlay** | Fits 16:9 above stock bar; toggleable under **Control** |
-| **Hold `Fn` (>=500ms)** | Toggle **2D Color / WB Pad** | Baked into SOOC shots; toggleable under **Control** |
+| **Hold `Fn` (>=500ms)** | Toggle **2D Color / WB Pad** / **LUT Drawer** / stock Fn | Three-state cycle under **Control -> Fn Long Press**; baked into SOOC shots |
 | **Zoom Lever / Hold Center** | **Virtual Mode Dial** & 24 actions | Independently mappable to W / T under **Control** |
 
 ---

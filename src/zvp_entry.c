@@ -712,8 +712,11 @@ void zvp_runtime_save_prefs(void)
 #if ZVP_FEAT_LUT
     cfg.pb_reserved[0] = g_rt.input.edge_swipe_enabled ? 0u : 1u;
 #endif
-#if ZVP_FEAT_PALETTE
-    cfg.pb_reserved[1] = g_rt.input.fn_long_enabled ? 0u : 1u;
+#if ZVP_FEAT_PALETTE || ZVP_FEAT_LUT
+    /* pb_reserved[1]：0=Fn 长按开调色盘，1=关闭（原厂 Fn），2=Fn 长按开滤镜抽屉 */
+    cfg.pb_reserved[1] = !g_rt.input.fn_long_enabled
+                             ? 1u
+                             : (g_rt.input.fn_long_target == 1u ? 2u : 0u);
 #endif
 #if ZVP_FEAT_ASPECT
     cfg.aspect_enabled = g_rt.aspect.enabled ? 1u : 0u;
@@ -1290,17 +1293,30 @@ static void load_prefs_and_apply(void)
 #endif
     if (cfg.version >= ZVP_PREFS_VERSION_V12) {
         zvp_input_set_edge_swipe_enabled(&g_rt.input, cfg.pb_reserved[0] == 0u);
-#if ZVP_FEAT_PALETTE
-        zvp_input_set_fn_long_enabled(&g_rt.input, cfg.pb_reserved[1] == 0u);
+#if ZVP_FEAT_PALETTE || ZVP_FEAT_LUT
+        /* 0=调色盘 1=关闭 2=滤镜抽屉；旧配置只会是 0/1，语义与升级前完全一致 */
+        if (cfg.pb_reserved[1] == 2u) {
+            zvp_input_set_fn_long_enabled(&g_rt.input, true);
+            zvp_input_set_fn_long_target(&g_rt.input, 1u);
+        } else if (cfg.pb_reserved[1] == 0u) {
+            zvp_input_set_fn_long_enabled(&g_rt.input, true);
+            zvp_input_set_fn_long_target(&g_rt.input, 0u);
+        } else {
+            zvp_input_set_fn_long_enabled(&g_rt.input, false);
+            zvp_input_set_fn_long_target(&g_rt.input, 0u);
+        }
 #else
         zvp_input_set_fn_long_enabled(&g_rt.input, false);
+        zvp_input_set_fn_long_target(&g_rt.input, 0u);
 #endif
     } else {
         zvp_input_set_edge_swipe_enabled(&g_rt.input, true);
-#if ZVP_FEAT_PALETTE
+#if ZVP_FEAT_PALETTE || ZVP_FEAT_LUT
         zvp_input_set_fn_long_enabled(&g_rt.input, true);
+        zvp_input_set_fn_long_target(&g_rt.input, 0u);
 #else
         zvp_input_set_fn_long_enabled(&g_rt.input, false);
+        zvp_input_set_fn_long_target(&g_rt.input, 0u);
 #endif
     }
     if (cfg.version >= ZVP_PREFS_VERSION_V3) {

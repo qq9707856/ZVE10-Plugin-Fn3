@@ -1,0 +1,384 @@
+--- a/include/zvp_core.h
++++ b/include/zvp_core.h
+@@ -346,6 +346,7 @@
+     bool edge_swipe_enabled;
+     bool pose_edge_swipe_enabled;
+     bool fn_long_enabled;
++    uint8_t fn_long_target; /* 0 = 调色盘浮窗（原行为），1 = 滤镜抽屉 */
+     bool lut_ruler_active;
+     bool auto_flip;
+     bool hw_flipped;
+@@ -471,9 +472,13 @@
+ void zvp_input_set_edge_swipe_enabled(zvp_input_state_t *st, bool enable);
+ void zvp_input_set_pose_edge_swipe_enabled(zvp_input_state_t *st, bool enable);
+ void zvp_input_set_fn_long_enabled(zvp_input_state_t *st, bool enable);
++/* Fn 长按目标：0 = 调色盘浮窗（原行为），1 = 滤镜抽屉；仅在 fn_long_enabled 为真时生效 */
++void zvp_input_set_fn_long_target(zvp_input_state_t *st, uint8_t target);
+ void zvp_input_set_lut_drawer_open(zvp_input_state_t *st, bool open);
+ void zvp_input_set_lut_ruler_active(zvp_input_state_t *st, bool active);
+ bool zvp_input_can_open_lut_drawer(const zvp_input_state_t *st);
++/* 按键路径（Fn 长按）专用门禁：只查插件菜单/回放/原厂 UI，不依赖「左滑手势」开关 */
++bool zvp_input_can_open_lut_drawer_by_key(const zvp_input_state_t *st);
+ bool zvp_input_can_toggle_pose_edge(const zvp_input_state_t *st);
+ void zvp_input_set_mini_widget(zvp_input_state_t *st,
+                                bool visible,
+--- a/src/zvp_input_hook.c
++++ b/src/zvp_input_hook.c
+@@ -20,6 +20,7 @@
+ #else
+     st->fn_long_enabled = false;
+ #endif
++    st->fn_long_target = 0u;
+     st->lut_ruler_active = false;
+     st->auto_flip = true;
+     st->hw_flipped = false;
+@@ -517,6 +518,13 @@
+     }
+ }
+ 
++void zvp_input_set_fn_long_target(zvp_input_state_t *st, uint8_t target)
++{
++    if (st) {
++        st->fn_long_target = (target == 1u) ? 1u : 0u;
++    }
++}
++
+ void zvp_input_set_lut_drawer_open(zvp_input_state_t *st, bool open)
+ {
+     if (!st) {
+@@ -543,6 +551,18 @@
+ #if ZVP_FEAT_LUT
+     return st && st->edge_swipe_enabled &&
+            !st->menu_visible && !st->lut_drawer_open &&
++           !st->playback_active && !st->native_ui_open;
++#else
++    (void)st;
++    return false;
++#endif
++}
++
++/* 按键路径（Fn 长按）专用：不依赖「左滑手势」开关，两个入口各自独立 */
++bool zvp_input_can_open_lut_drawer_by_key(const zvp_input_state_t *st)
++{
++#if ZVP_FEAT_LUT
++    return st && !st->menu_visible && !st->lut_drawer_open &&
+            !st->playback_active && !st->native_ui_open;
+ #else
+     (void)st;
+@@ -917,18 +937,23 @@
+         }
+     }
+ 
+-#if ZVP_FEAT_PALETTE || ZVP_FEAT_SAFETY_SHUTTER
+-    /* FN 键：调色盘开启长按时 >=500ms 开关调色盘、短按回放原厂；安全快门设为 FN 双击时亦识别双击；两者均关则零延迟透传 */
++#if ZVP_FEAT_PALETTE || ZVP_FEAT_LUT || ZVP_FEAT_SAFETY_SHUTTER
++    /* FN 键：按「操控 → Fn 键长按」所选目标，>=500ms 时呼出调色盘浮窗或滤镜抽屉，短按回放原厂；
++     * 安全快门设为 FN 双击时亦识别双击；三项皆关则零延迟透传 */
+     if (keycode == ZVP_KEY_FN) {
+         bool want_palette = false;
++        bool want_drawer = false;
+         bool want_safety_fn = false;
+ #if ZVP_FEAT_PALETTE
+-        want_palette = st->fn_long_enabled;
++        want_palette = st->fn_long_enabled && st->fn_long_target == 0u;
++#endif
++#if ZVP_FEAT_LUT
++        want_drawer = st->fn_long_enabled && st->fn_long_target == 1u;
+ #endif
+ #if ZVP_FEAT_SAFETY_SHUTTER
+         want_safety_fn = (st->safety_hotkey == 3u && !ui_active && !st->playback_active);
+ #endif
+-        if (!want_palette && !want_safety_fn) {
++        if (!want_palette && !want_drawer && !want_safety_fn) {
+             if (!is_press && st->fn_is_down) {
+                 bool was_long = st->fn_long_fired;
+                 st->fn_is_down = false;
+@@ -944,8 +969,14 @@
+                                          ui_active, is_press, now_ms,
+                                          ZVP_ACT_TOGGLE_PALETTE, ZVP_ACT_DEFER_FN,
+                                          ZVP_ACT_REPLAY_FN);
++        } else if (want_drawer) {
++            act = process_long_press_key(&st->fn_is_down, &st->fn_long_fired,
++                                         &st->fn_press_ms, NULL,
++                                         ui_active, is_press, now_ms,
++                                         ZVP_ACT_TOGGLE_LUT_DRAWER, ZVP_ACT_DEFER_FN,
++                                         ZVP_ACT_REPLAY_FN);
+         } else {
+-            /* 仅安全快门 FN 双击模式：不触发长按调色盘，按下暂扣、松手必回放原厂 Fn */
++            /* 仅安全快门 FN 双击模式：不触发长按，按下暂扣、松手必回放原厂 Fn */
+             if (is_press) {
+                 if (!st->fn_is_down) {
+                     st->fn_is_down = true;
+@@ -971,6 +1002,22 @@
+                 act |= ZVP_ACT_CLOSE_LUT_DRAWER;
+             }
+             return act;
++        }
++#endif
++#if ZVP_FEAT_LUT
++        if (act & ZVP_ACT_TOGGLE_LUT_DRAWER) {
++            st->fn_last_tap_ms = 0u;
++            if (st->lut_drawer_open) {
++                st->lut_drawer_open = false;
++                st->lut_ruler_active = false;
++                return act;
++            }
++            if (zvp_input_can_open_lut_drawer_by_key(st)) {
++                st->lut_drawer_open = true;
++                return act;
++            }
++            /* 门禁不过（插件菜单/回放/原厂 UI 打开中）：只吞键，不回放原厂，避免误触发 */
++            return ZVP_ACT_CONSUME_SYS;
+         }
+ #endif
+ #if ZVP_FEAT_SAFETY_SHUTTER
+@@ -1129,7 +1176,8 @@
+         }
+     }
+ #if ZVP_FEAT_PALETTE
+-    if (st->fn_long_enabled && st->fn_is_down && !st->fn_long_fired &&
++    if (st->fn_long_enabled && st->fn_long_target == 0u &&
++        st->fn_is_down && !st->fn_long_fired &&
+         now_ms >= st->fn_press_ms &&
+         (now_ms - st->fn_press_ms) >= ZVP_C1_LONG_PRESS_MS) {
+         st->fn_long_fired = true;
+@@ -1139,6 +1187,26 @@
+             st->lut_drawer_open = false;
+             st->lut_ruler_active = false;
+             act |= ZVP_ACT_CLOSE_LUT_DRAWER;
++        }
++    }
++#endif
++#if ZVP_FEAT_LUT
++    if (st->fn_long_enabled && st->fn_long_target == 1u &&
++        st->fn_is_down && !st->fn_long_fired &&
++        now_ms >= st->fn_press_ms &&
++        (now_ms - st->fn_press_ms) >= ZVP_C1_LONG_PRESS_MS) {
++        st->fn_long_fired = true;
++        st->fn_last_tap_ms = 0u;
++        if (st->lut_drawer_open) {
++            st->lut_drawer_open = false;
++            st->lut_ruler_active = false;
++            act |= ZVP_ACT_TOGGLE_LUT_DRAWER | ZVP_ACT_CONSUME_SYS;
++        } else if (zvp_input_can_open_lut_drawer_by_key(st)) {
++            st->lut_drawer_open = true;
++            act |= ZVP_ACT_TOGGLE_LUT_DRAWER | ZVP_ACT_CONSUME_SYS;
++        } else {
++            /* 门禁不过：吞键不开抽屉（菜单/回放/原厂 UI 打开中） */
++            act |= ZVP_ACT_CONSUME_SYS;
+         }
+     }
+ #endif
+--- a/src/zvp_entry.c
++++ b/src/zvp_entry.c
+@@ -712,8 +712,11 @@
+ #if ZVP_FEAT_LUT
+     cfg.pb_reserved[0] = g_rt.input.edge_swipe_enabled ? 0u : 1u;
+ #endif
+-#if ZVP_FEAT_PALETTE
+-    cfg.pb_reserved[1] = g_rt.input.fn_long_enabled ? 0u : 1u;
++#if ZVP_FEAT_PALETTE || ZVP_FEAT_LUT
++    /* pb_reserved[1]：0=Fn 长按开调色盘，1=关闭（原厂 Fn），2=Fn 长按开滤镜抽屉 */
++    cfg.pb_reserved[1] = !g_rt.input.fn_long_enabled
++                             ? 1u
++                             : (g_rt.input.fn_long_target == 1u ? 2u : 0u);
+ #endif
+ #if ZVP_FEAT_ASPECT
+     cfg.aspect_enabled = g_rt.aspect.enabled ? 1u : 0u;
+@@ -1290,17 +1293,30 @@
+ #endif
+     if (cfg.version >= ZVP_PREFS_VERSION_V12) {
+         zvp_input_set_edge_swipe_enabled(&g_rt.input, cfg.pb_reserved[0] == 0u);
+-#if ZVP_FEAT_PALETTE
+-        zvp_input_set_fn_long_enabled(&g_rt.input, cfg.pb_reserved[1] == 0u);
++#if ZVP_FEAT_PALETTE || ZVP_FEAT_LUT
++        /* 0=调色盘 1=关闭 2=滤镜抽屉；旧配置只会是 0/1，语义与升级前完全一致 */
++        if (cfg.pb_reserved[1] == 2u) {
++            zvp_input_set_fn_long_enabled(&g_rt.input, true);
++            zvp_input_set_fn_long_target(&g_rt.input, 1u);
++        } else if (cfg.pb_reserved[1] == 0u) {
++            zvp_input_set_fn_long_enabled(&g_rt.input, true);
++            zvp_input_set_fn_long_target(&g_rt.input, 0u);
++        } else {
++            zvp_input_set_fn_long_enabled(&g_rt.input, false);
++            zvp_input_set_fn_long_target(&g_rt.input, 0u);
++        }
+ #else
+         zvp_input_set_fn_long_enabled(&g_rt.input, false);
++        zvp_input_set_fn_long_target(&g_rt.input, 0u);
+ #endif
+     } else {
+         zvp_input_set_edge_swipe_enabled(&g_rt.input, true);
+-#if ZVP_FEAT_PALETTE
++#if ZVP_FEAT_PALETTE || ZVP_FEAT_LUT
+         zvp_input_set_fn_long_enabled(&g_rt.input, true);
++        zvp_input_set_fn_long_target(&g_rt.input, 0u);
+ #else
+         zvp_input_set_fn_long_enabled(&g_rt.input, false);
++        zvp_input_set_fn_long_target(&g_rt.input, 0u);
+ #endif
+     }
+     if (cfg.version >= ZVP_PREFS_VERSION_V3) {
+--- a/src/ui/page_zoom_lever.c
++++ b/src/ui/page_zoom_lever.c
+@@ -155,14 +155,34 @@
+     zvp_ui_refresh(&rt->ui);
+ }
+ 
+-#if ZVP_FEAT_PALETTE
+-static void trigger_fn_long_toggle(zvp_runtime_t *rt, const char *src)
++#if ZVP_FEAT_PALETTE || ZVP_FEAT_LUT
++/* Fn 长按目标三态循环：调色盘浮窗 → 滤镜抽屉 → 已关闭（原厂 Fn）→ 调色盘浮窗 */
++static void trigger_fn_long_cycle(zvp_runtime_t *rt, const char *src)
+ {
+     if (!rt) return;
+-    bool next = !rt->input.fn_long_enabled;
+-    zvp_input_set_fn_long_enabled(&rt->input, next);
++    bool en = rt->input.fn_long_enabled;
++    uint8_t tgt = rt->input.fn_long_target;
++#if ZVP_FEAT_PALETTE && ZVP_FEAT_LUT
++    if (!en) {
++        en = true;
++        tgt = 0u;
++    } else if (tgt == 0u) {
++        tgt = 1u;
++    } else {
++        en = false;
++        tgt = 0u;
++    }
++#elif ZVP_FEAT_LUT
++    en = !en;
++    tgt = 1u;
++#else
++    en = !en;
++    tgt = 0u;
++#endif
++    zvp_input_set_fn_long_enabled(&rt->input, en);
++    zvp_input_set_fn_long_target(&rt->input, tgt);
+     zvp_runtime_save_prefs();
+-    zvp_logf("ui fn_long(%s) -> %d", src ? src : "?", next ? 1 : 0);
++    zvp_logf("ui fn_long(%s) -> enabled=%d target=%u", src ? src : "?", en ? 1 : 0, (unsigned)tgt);
+     zvp_ui_refresh(&rt->ui);
+ }
+ #endif
+@@ -252,9 +272,9 @@
+     case ZVP_CTRL_ROW_C1:
+         trigger_c1_mode_toggle(rt, src);
+         break;
+-#if ZVP_FEAT_PALETTE
++#if ZVP_FEAT_PALETTE || ZVP_FEAT_LUT
+     case ZVP_CTRL_ROW_FN_LONG:
+-        trigger_fn_long_toggle(rt, src);
++        trigger_fn_long_cycle(rt, src);
+         break;
+ #endif
+     default:
+@@ -391,7 +411,7 @@
+ #endif
+     add_ctrl_row(ZVP_CTRL_ROW_C1, ZVP_TR("C1 按键唤醒", "C1 Hotkey", "Phím C1"),
+                  row_y0 + s_ctrl.row_cnt * row_step, row_h, row_ty);
+-#if ZVP_FEAT_PALETTE
++#if ZVP_FEAT_PALETTE || ZVP_FEAT_LUT
+     add_ctrl_row(ZVP_CTRL_ROW_FN_LONG, ZVP_TR("Fn 键长按", "Fn Long Press", "Giữ Fn"),
+                  row_y0 + s_ctrl.row_cnt * row_step, row_h, row_ty);
+ #endif
+@@ -638,15 +658,23 @@
+             lv_obj_set_style_text_color(lv, ZVP_COLOR_WHITE, 0);
+             break;
+         }
+-#if ZVP_FEAT_PALETTE
+-        case ZVP_CTRL_ROW_FN_LONG:
+-            zvp_ui_set_label_if_changed(lv,
+-                                        rt->input.fn_long_enabled
+-                                            ? ZVP_TR("已启用 (长按开调色盘)", "Enabled (Hold=Pad)", "Bật (Giữ=Bảng)")
+-                                            : ZVP_TR("已关闭 (原厂 Fn)", "Disabled (Stock Fn)", "Tắt (Fn gốc)"));
++#if ZVP_FEAT_PALETTE || ZVP_FEAT_LUT
++        case ZVP_CTRL_ROW_FN_LONG: {
++            bool fn_en = rt->input.fn_long_enabled;
++            bool fn_drw = (rt->input.fn_long_target == 1u);
++            const char *fn_txt;
++            if (!fn_en) {
++                fn_txt = ZVP_TR("已关闭 (原厂 Fn)", "Disabled (Stock Fn)", "Tắt (Fn gốc)");
++            } else if (fn_drw) {
++                fn_txt = ZVP_TR("已启用 (长按开滤镜抽屉)", "Enabled (Hold=Drawer)", "Bật (Giữ=Ngăn)");
++            } else {
++                fn_txt = ZVP_TR("已启用 (长按开调色盘)", "Enabled (Hold=Pad)", "Bật (Giữ=Bảng)");
++            }
++            zvp_ui_set_label_if_changed(lv, fn_txt);
+             lv_obj_set_style_text_color(lv,
+-                                        rt->input.fn_long_enabled ? ZVP_COLOR_EDIT_GREEN : ZVP_COLOR_TEXT_SUB, 0);
++                                        fn_en ? ZVP_COLOR_EDIT_GREEN : ZVP_COLOR_TEXT_SUB, 0);
+             break;
++        }
+ #endif
+         default:
+             break;
+--- a/tests/test_zvp_logic.c
++++ b/tests/test_zvp_logic.c
+@@ -3037,8 +3037,56 @@
+ #endif
+ }
+ 
+-static void test_full_reset_completeness(void)
+-{
++/* Fn 长按目标切到「滤镜抽屉」：与左滑手势开关相互独立，二者共享同一抽屉状态 */
++static void test_fn_long_press_filter_drawer_target(void)
++{
++#if ZVP_FEAT_LUT
++    zvp_input_state_t in;
++    zvp_input_init(&in, ZVP_KEY_C1_DEFAULT);
++    zvp_input_set_fn_long_target(&in, 1u);
++    zvp_input_set_edge_swipe_enabled(&in, false); /* 关掉左滑手势不应影响 Fn 长按 */
++    assert(!zvp_input_can_open_lut_drawer(&in));
++    assert(zvp_input_can_open_lut_drawer_by_key(&in));
++
++    /* 1. 长按到点：tick 打开抽屉并吞掉松手 */
++    assert(zvp_input_process_key(&in, ZVP_KEY_FN, true, 1000u) == (ZVP_ACT_DEFER_FN | ZVP_ACT_CONSUME_SYS));
++    assert(zvp_input_tick(&in, 1400u) == ZVP_ACT_NONE);
++    assert(zvp_input_tick(&in, 1500u) == (ZVP_ACT_TOGGLE_LUT_DRAWER | ZVP_ACT_CONSUME_SYS));
++    assert(in.lut_drawer_open);
++    assert(zvp_input_process_key(&in, ZVP_KEY_FN, false, 1600u) == ZVP_ACT_CONSUME_SYS);
++
++    /* 2. 抽屉开启后再长按：关闭抽屉（抽屉开启时按下不再 defer） */
++    assert(zvp_input_process_key(&in, ZVP_KEY_FN, true, 2000u) == ZVP_ACT_CONSUME_SYS);
++    assert(zvp_input_tick(&in, 2500u) == (ZVP_ACT_TOGGLE_LUT_DRAWER | ZVP_ACT_CONSUME_SYS));
++    assert(!in.lut_drawer_open);
++    assert(zvp_input_process_key(&in, ZVP_KEY_FN, false, 2600u) == ZVP_ACT_CONSUME_SYS);
++
++    /* 3. 回放态：门禁拦截，不开抽屉也不误触发，只吞键 */
++    in.playback_active = true;
++    assert(zvp_input_process_key(&in, ZVP_KEY_FN, true, 3000u) == (ZVP_ACT_DEFER_FN | ZVP_ACT_CONSUME_SYS));
++    assert((zvp_input_tick(&in, 3500u) & ZVP_ACT_TOGGLE_LUT_DRAWER) == 0u);
++    assert(!in.lut_drawer_open);
++    assert(zvp_input_process_key(&in, ZVP_KEY_FN, false, 3600u) == ZVP_ACT_CONSUME_SYS);
++    in.playback_active = false;
++
++    /* 4. 关闭 Fn 长按后：零延迟透传原厂，目标值不再生效 */
++    zvp_input_set_fn_long_enabled(&in, false);
++    assert(zvp_input_process_key(&in, ZVP_KEY_FN, true, 4000u) == ZVP_ACT_NONE);
++    assert(zvp_input_tick(&in, 4600u) == ZVP_ACT_NONE);
++    assert(zvp_input_process_key(&in, ZVP_KEY_FN, false, 4700u) == ZVP_ACT_NONE);
++    zvp_input_set_fn_long_enabled(&in, true);
++
++#if ZVP_FEAT_PALETTE
++    /* 5. 目标切回调色盘后仍是 TOGGLE_PALETTE，两条通路互不影响 */
++    zvp_input_set_fn_long_target(&in, 0u);
++    assert(zvp_input_process_key(&in, ZVP_KEY_FN, true, 5000u) == (ZVP_ACT_DEFER_FN | ZVP_ACT_CONSUME_SYS));
++    assert(zvp_input_tick(&in, 5500u) == (ZVP_ACT_TOGGLE_PALETTE | ZVP_ACT_CONSUME_SYS));
++    assert(zvp_input_process_key(&in, ZVP_KEY_FN, false, 5600u) == ZVP_ACT_CONSUME_SYS);
++#endif
++#endif
++}
++
++static void test_full_reset_completeness(void){
+     /* 1. 未曾抓取过原厂 Wi-Fi 备份时，zvp_recovery_restore_backup_vals 不得盲写覆盖未知地区 NVRAM */
+     reset_mocks();
+     zvp_wifi5g_platform_ops_t pops = {
+@@ -10239,6 +10287,7 @@
+     test_palette_and_multi_float_touch();
+ #endif
+     test_fn_long_press_palette_and_short_replay();
++    test_fn_long_press_filter_drawer_target();
+     test_full_reset_completeness();
+ #if ZVP_FEAT_ZOOM_LEVER
+     test_zoom_lever_remap();

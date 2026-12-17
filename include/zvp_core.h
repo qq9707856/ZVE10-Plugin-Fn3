@@ -346,6 +346,7 @@ typedef struct zvp_input_state {
     bool edge_swipe_enabled;
     bool pose_edge_swipe_enabled;
     bool fn_long_enabled;
+    uint8_t fn_long_target; /* 0 = 调色盘浮窗（原行为），1 = 滤镜抽屉 */
     bool lut_ruler_active;
     bool auto_flip;
     bool hw_flipped;
@@ -471,9 +472,13 @@ bool zvp_input_is_ui_rotated_180(const zvp_input_state_t *st);
 void zvp_input_set_edge_swipe_enabled(zvp_input_state_t *st, bool enable);
 void zvp_input_set_pose_edge_swipe_enabled(zvp_input_state_t *st, bool enable);
 void zvp_input_set_fn_long_enabled(zvp_input_state_t *st, bool enable);
+/* Fn 长按目标：0 = 调色盘浮窗（原行为），1 = 滤镜抽屉；仅在 fn_long_enabled 为真时生效 */
+void zvp_input_set_fn_long_target(zvp_input_state_t *st, uint8_t target);
 void zvp_input_set_lut_drawer_open(zvp_input_state_t *st, bool open);
 void zvp_input_set_lut_ruler_active(zvp_input_state_t *st, bool active);
 bool zvp_input_can_open_lut_drawer(const zvp_input_state_t *st);
+/* 按键路径（Fn 长按）专用门禁：只查插件菜单/回放/原厂 UI，不依赖「左滑手势」开关 */
+bool zvp_input_can_open_lut_drawer_by_key(const zvp_input_state_t *st);
 bool zvp_input_can_toggle_pose_edge(const zvp_input_state_t *st);
 void zvp_input_set_mini_widget(zvp_input_state_t *st,
                                bool visible,
