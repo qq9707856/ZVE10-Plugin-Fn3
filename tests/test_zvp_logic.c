@@ -3043,6 +3043,7 @@ static void test_fn_long_press_filter_drawer_target(void)
 #if ZVP_FEAT_LUT
     zvp_input_state_t in;
     zvp_input_init(&in, ZVP_KEY_C1_DEFAULT);
+    zvp_input_set_fn_long_enabled(&in, true); /* 显式开启：LITE 预设下调色盘缺失，默认值随 Profile 变化 */
     zvp_input_set_fn_long_target(&in, 1u);
     zvp_input_set_edge_swipe_enabled(&in, false); /* 关掉左滑手势不应影响 Fn 长按 */
     assert(!zvp_input_can_open_lut_drawer(&in));
