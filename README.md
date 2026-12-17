@@ -73,39 +73,6 @@ Agent 会按你的语言从 **[本仓库 GitHub Releases](https://github.com/qq9
 - **Windows 首次连机须知**：下载 [`zadig-2.9.exe`](https://github.com/pbatard/libwdi/releases/download/v1.5.1/zadig-2.9.exe) 为大容量存储（`054C:0D95`）与服务模式（`054C:0336`）安装 **`libusbK`** 驱动；通信时相机弹出 **「请检查所连接的设备」** 属正常现象，**切勿拔线**。
 - 完整安装命令、卸载步骤、主机单测与三语交叉编译请见 **[安装与开发者说明](docs/developer-guide.md)**。
 
-### 方式三：把这段提示词直接丢给 AI（最省事）
-```text
-帮我在这台电脑上安装 ZVE10-Plugin，我的相机是 Sony ZV-E10 一代（ILCE-ZV-E10，固件 2.02）。
-仓库：https://github.com/qq9707856/ZVE10-Plugin-Fn3
-先完整读 AGENTS.md 和 .agents/skills/zve10-plugin-install/SKILL.md，严格按分步流程走，不要做成一键脚本/批处理。
-预编译包只从该仓库 Releases 取 libzve10plugin-full-zh.so，并用同页 SHA256SUMS.txt 核对哈希，不一致就停。
-红线：
-1. 任何情况下不得格式化 SD 卡（卡上有 20GB 以上素材，只读不删）；
-2. UAC 确认框、Zadig 的 Replace Driver 必须我自己点，你只能给核对信息（设备名 / USB ID / 当前驱动 / Target）；
-3. 推机只走 --stage-tmp，禁止 cam.py put 覆写 /log/libzve10plugin.so，绝对禁止写 /etc/ld.so.preload；
-4. 固件升级器（Update_ZVE10V20x.exe）只给文字或截图指引，不许代点；
-5. 任何改写 /setting/kemco.txt 的 warm.mode、以及卸载/还原动作，先问我同意。
-
-### 真机常见故障速查
-
-| 现象 | 判断 | 处理 |
-| :--- | :--- | :--- |
-| `--check` 能枚举设备但不回控制传输 | 驱动刚切换完、端点未就绪 | 拔插一次 USB 线；仍不行就关开相机电源（不是只拔线） |
-| 相机重启后 PID 变成 `054C:0D94` | 相机回落到 MTP/WPD 模式，插件连不上 | 相机上走 `设置 → USB → USB 连接 → 海量存储器` |
-| 切「海量存储器」时 `GenericUsbException`（端点写 Errno 5） | 上一次大容量传输被中途掐断，存储任务挂着未完成的 SCSI 读 | 断电重开；**读大日志时不要中途拔线**，用 `cat` 一次读完 |
-| `--reboot` 后 `IM_PID` 没变、`cmdline` 里仍是 `warm.mode=2` | 2.03 上软重启吃回了 WBI 快照 | 先 `echo 1 > /sys/power/image_drop` 再 `--reboot` |
-| 日志出现 `DISABLED_NO_CARD`，插件完全不接管 | 没插 SD 卡，或卡根目录存在 `ZVP_OFF` | 插卡开机；删除 `ZVP_OFF` |
-| 开机比平时慢十几秒 | 门禁在等卡枚举（日志 `卡控门禁放行 elapsed≈8000ms`） | 正常现象，不是故障 |
-| 装完按键/触摸无响应、屏幕冻结 | 宿主 `im.elf` 被中断的 USB 传输拖死，插件本身没崩 | 取电池；**不插卡开机**进原厂界面，再按 SKILL 执行 `--uninstall` |
-
-### 安装成功的六条判据（缺一条就是没装好）
-1. `卡控门禁放行: ALLOW drives=0x3`
-2. `[lut] boot activate rc=0`
-3. `GEN_CacheInsImg 640x480 RGBA4444 画布初始化完成`
-4. `zve10plugin UI主线程激活成功: tid=... c1_key=0x150102a0`
-5. `开机看门狗已解除: 插件已稳定运行 xxxx ms`
-6. `boot_guard` 的 `fail_count=0`、`trip_count=0`
-
 ### 安全与回退保障
 1. **拔卡即停**：未插 SD 卡开机时插件保持休眠，100% 原厂启动。
 2. **SD 卡开关（`ZVP_OFF` / `ZVP_UNINSTALL`）**：根目录建空文件 `ZVP_OFF` 临时停用；建 `ZVP_UNINSTALL` 开机一次即可无电脑彻底卸载并还原原厂键值。
